@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Auditoría comercial — ISTONE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #101114;
+    --surface: #17181c;
+    --surface-2: #1d1f24;
+    --surface-hover: #24262c;
+    --border: #2a2c33;
+    --border-soft: #212327;
+    --ink: #f2f3f5;
+    --ink-soft: #9a9da5;
+    --ink-faint: #5c5f68;
+
+    --c-positive: #6bb98a;
+    --c-loss: #cf7a63;
+    --c-neutral: #7d8089;
+
+    --radius-lg: 16px;
+    --radius-md: 12px;
+    --radius-sm: 8px;
+
+    --display: 'Space Grotesk', 'Segoe UI', sans-serif;
+    --body: 'Inter', -apple-system, 'Segoe UI', sans-serif;
+    --mono: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--body);
+    line-height: 1.5;
+    padding: 28px 20px 90px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+
+  /* ---------- Header ---------- */
+  .top {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    margin-bottom: 24px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand-mark {
+    width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0;
+    background: var(--surface-2); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center; color: var(--ink-soft);
+  }
+  .eyebrow {
+    font-size: 11.5px; letter-spacing: .09em; text-transform: uppercase;
+    color: var(--c-positive); font-weight: 600; margin-bottom: 3px;
+  }
+  h1 { font-family: var(--display); font-size: 22px; margin: 0; letter-spacing: -.01em; color: var(--ink); font-weight: 600; }
+  .status {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12.5px; font-family: var(--mono); padding: 8px 14px;
+    border-radius: 999px; border: 1px solid var(--border); background: var(--surface);
+    color: var(--ink-soft); white-space: pre-wrap; max-width: 420px;
+  }
+  .status::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--ink-faint); flex-shrink: 0; }
+  .status.ok { color: var(--c-positive); border-color: color-mix(in srgb, var(--c-positive) 35%, var(--border)); }
+  .status.ok::before { background: var(--c-positive); box-shadow: 0 0 8px var(--c-positive); }
+  .status.err { color: var(--c-loss); border-color: color-mix(in srgb, var(--c-loss) 35%, var(--border)); }
+  .status.err::before { background: var(--c-loss); }
+  .status.pending::before { background: var(--ink-faint); animation: pulse 1.4s ease-in-out infinite; }
+
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .3; } }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ---------- Panels ---------- */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 22px 24px 24px;
+    margin-bottom: 18px;
+    position: relative;
+    overflow: hidden;
+  }
+  .panel::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: var(--border);
+  }
+  .panel-head { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+  .panel-icon {
+    width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
+    background: var(--surface-2); border: 1px solid var(--border-soft);
+    color: var(--ink-soft);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .panel h2 {
+    font-family: var(--display); font-size: 15.5px; font-weight: 600;
+    color: var(--ink); margin: 0; letter-spacing: -.005em;
+  }
+  .help { color: var(--ink-faint); font-size: 12.5px; margin: 0 0 16px; max-width: 720px; line-height: 1.55; }
+
+  /* ---------- Stat cards ---------- */
+  .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 20px; }
+  .stat-card {
+    background: var(--surface-2); border: 1px solid var(--border-soft); border-radius: var(--radius-md);
+    padding: 14px 14px; display: flex; align-items: center; gap: 11px;
+    transition: transform .15s ease, border-color .15s ease;
+  }
+  .stat-card:hover { transform: translateY(-2px); border-color: var(--stat-color); }
+  .stat-icon {
+    width: 36px; height: 36px; border-radius: 9px; flex-shrink: 0;
+    background: color-mix(in srgb, var(--stat-color) 18%, transparent); color: var(--stat-color);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .stat-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-faint); font-weight: 600; margin-bottom: 2px; }
+  .stat-value { font-family: var(--display); font-size: 20px; font-weight: 700; color: var(--ink); line-height: 1.15; }
+  .stat-sub { font-size: 11px; color: var(--ink-soft); margin-top: 1px; }
+
+  /* ---------- Form controls ---------- */
+  label.field-label { font-size: 12.5px; color: var(--ink-soft); display: block; margin-bottom: 6px; font-weight: 500; }
+  input[type="date"] {
+    width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    font-family: var(--body); font-size: 13.5px; background: var(--surface-2); color: var(--ink);
+  }
+  input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.85); cursor: pointer; }
+  input:focus-visible, button:focus-visible, .chip:focus-within { outline: 2px solid var(--ink-soft); outline-offset: 2px; }
+
+  .row { display: flex; gap: 16px; flex-wrap: wrap; align-items: end; margin-bottom: 14px; }
+  .row > div { flex: 1; min-width: 170px; }
+
+  .presets { display: flex; gap: 7px; flex-wrap: wrap; margin: 10px 0 4px; }
+  .presets button {
+    background: var(--surface-2); color: var(--ink-soft); border: 1px solid var(--border);
+    font-weight: 500; padding: 6px 13px; font-size: 12.5px; border-radius: 999px;
+  }
+  .presets button:hover { color: var(--ink); border-color: var(--ink-soft); }
+
+  .toggle-group { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; background: var(--surface-2); }
+  .toggle-group label {
+    margin: 0; padding: 7px 15px; font-size: 12.5px; cursor: pointer; color: var(--ink-soft);
+    transition: all .15s ease; font-weight: 500;
+  }
+  .toggle-group label.active { background: var(--ink); color: #101114; font-weight: 600; }
+
+  button#btnGenerar {
+    background: var(--ink);
+    color: #101114; border: none; padding: 12px 26px;
+    border-radius: 999px; font-size: 14px; font-weight: 700; cursor: pointer;
+    font-family: var(--display); letter-spacing: -.005em;
+    transition: opacity .15s ease, transform .15s ease;
+  }
+  button#btnGenerar:hover { opacity: .92; transform: translateY(-1px); }
+  button#btnGenerar:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 4px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px 6px 10px;
+    border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2);
+    cursor: pointer; font-size: 12.5px; color: var(--ink-soft); transition: all .15s ease; user-select: none;
+  }
+  .chip input { display: none; }
+  .chip:has(input:checked) {
+    background: var(--surface-hover);
+    border-color: var(--ink-soft); color: var(--ink);
+  }
+  .chip-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-faint); flex-shrink: 0; }
+  .chip:has(input:checked) .chip-dot { background: var(--ink); }
+  #tagChecks.chips { max-height: 150px; overflow-y: auto; padding: 2px; }
+
+  /* ---------- Tables ---------- */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .table-scroll { overflow-x: auto; border-radius: var(--radius-md); border: 1px solid var(--border-soft); animation: fadeUp .35s ease; }
+  th, td { padding: 11px 13px; text-align: right; vertical-align: middle; }
+  th:first-child, td:first-child { text-align: left; }
+  thead th {
+    color: var(--ink-faint); font-weight: 600; text-transform: uppercase; font-size: 10px;
+    letter-spacing: .05em; white-space: nowrap; background: var(--surface-2); border-bottom: 1px solid var(--border);
+  }
+  tbody tr { border-bottom: 1px solid var(--border-soft); transition: background .12s ease; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--surface-hover); }
+  td.num, th.num { font-family: var(--mono); }
+  tr.totales { background: var(--surface-2); }
+  tr.totales td { font-weight: 700; font-family: var(--mono); }
+  tr.totales td:first-child { font-family: var(--body); }
+  .numval { display: block; }
+  .pct { display: block; color: var(--c-positive); font-size: 10.5px; margin-top: 1px; font-family: var(--mono); }
+  .meta-progress { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+  .meta-progress-pct { font-family: var(--mono); font-size: 12px; color: var(--ink); min-width: 52px; text-align: right; }
+  .meta-progress-pct--empty { color: var(--ink-faint); }
+  .meta-progress-track { width: 90px; height: 6px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border-soft); overflow: hidden; flex-shrink: 0; }
+  .meta-progress-fill { display: block; height: 100%; border-radius: 999px; background: var(--c-positive); }
+  .motivos { font-size: 11px; color: var(--c-loss); max-width: 170px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: help; }
+
+  .avatar {
+    display: inline-flex; align-items: center; justify-content: center; border-radius: 50%;
+    color: #0d0f18; font-weight: 700; font-size: 12px; font-family: var(--display);
+    margin-right: 9px; vertical-align: middle; flex-shrink: 0;
+  }
+  .person-cell { display: flex; align-items: center; }
+
+  details { margin-top: 14px; }
+  summary {
+    cursor: pointer; font-size: 12px; color: var(--ink-faint); display: inline-flex;
+    align-items: center; gap: 6px; padding: 4px 0;
+  }
+  summary:hover { color: var(--ink-soft); }
+  pre {
+    background: #0a0b10; padding: 14px; border-radius: var(--radius-sm); font-family: var(--mono);
+    font-size: 11px; overflow-x: auto; max-height: 320px; color: var(--ink-soft); border: 1px solid var(--border-soft);
+  }
+  .empty { color: var(--ink-faint); font-size: 13px; padding: 28px 0; text-align: center; }
+  .resultsRow { display: block; }
+  .resultsRow > .panel { width: 100%; }
+
+  @media (max-width: 640px) {
+    body { padding: 18px 12px 70px; }
+    .panel { padding: 18px 16px 20px; }
+    .top { align-items: flex-start; }
+    button#btnGenerar { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <div class="brand-mark" id="brandIcon"></div>
+      <div>
+        <div class="eyebrow">ISTONE · Auditoría comercial</div>
+        <h1>Reporte de desempeño y pipeline</h1>
+      </div>
+    </div>
+    <div class="status pending" id="status">Cargando catálogo…</div>
+  </header>
+
+  <div class="panel">
+    <div class="panel-head">
+      <div class="panel-icon" id="iconFiltros"></div>
+      <h2>Filtros</h2>
+    </div>
+    <p class="help">El rango de fechas filtra el reporte de desempeño. El cross-tab de calificados es un corte del momento actual — solo usa fecha de creación si decides acotarlo, no fecha de cierre (un lead calificado, por definición, no está cerrado).</p>
+
+    <div class="row">
+      <div>
+        <label class="field-label" for="dateFrom">Desde</label>
+        <input type="date" id="dateFrom">
+      </div>
+      <div>
+        <label class="field-label" for="dateTo">Hasta</label>
+        <input type="date" id="dateTo">
+      </div>
+      <div>
+        <label class="field-label">Filtrar desempeño por</label>
+        <div class="toggle-group" id="filterByToggle">
+          <label class="active" data-value="created_at"><span>Fecha de creación</span></label>
+          <label data-value="closed_at"><span>Fecha de cierre</span></label>
+        </div>
+      </div>
+    </div>
+    <div class="presets">
+      <button type="button" data-preset="hoy">Hoy</button>
+      <button type="button" data-preset="semana">Esta semana</button>
+      <button type="button" data-preset="mes">Este mes</button>
+      <button type="button" data-preset="mesPasado">Mes pasado</button>
+    </div>
+    <p class="help" style="margin-top:10px;">
+      <b style="color:var(--ink-soft)">Fecha de creación:</b> leads que nacieron en ese rango, sin importar dónde terminaron. &nbsp;
+      <b style="color:var(--ink-soft)">Fecha de cierre:</b> leads que se ganaron o perdieron en ese rango, sin importar cuándo nacieron.
+    </p>
+
+    <div style="margin-top:16px;">
+      <label class="field-label">Embudos (vacío = todos)</label>
+      <div class="chips" id="pipelineChecks"><span class="help">Cargando catálogo…</span></div>
+    </div>
+    <div style="margin-top:16px;">
+      <label class="field-label">Agentes (vacío = todos)</label>
+      <div class="chips" id="agentChecks"></div>
+    </div>
+    <div style="margin-top:16px;">
+      <label class="field-label">Etiquetas (vacío = sin filtrar por etiqueta)</label>
+      <div class="chips" id="tagChecks"></div>
+      <p class="help" style="margin-top:8px;">Filtro manual y opcional, aplica a los embudos que estés incluyendo arriba. Si marcas una o más, solo se cuentan los leads que tengan al menos una de esas etiquetas.</p>
+    </div>
+
+    <div style="margin-top:18px;">
+      <label class="field-label">Calificados por embudo: ¿cuáles incluyo?</label>
+      <div class="toggle-group" id="calificadosToggle">
+        <label class="active" data-value="actual"><span>Todos los que hay ahora</span></label>
+        <label data-value="periodo"><span>Solo los creados en ese periodo</span></label>
+      </div>
+      <p class="help" style="margin-top:8px;">"Todos los que hay ahora" ignora las fechas de arriba — es la foto completa del pipeline hoy. "Solo los creados en ese periodo" lo limita a leads que nacieron en el rango de fechas que pusiste arriba.</p>
+    </div>
+
+    <div style="margin-top:20px;">
+      <button id="btnGenerar">Generar reporte completo</button>
+    </div>
+  </div>
+
+  <div class="resultsRow" id="resultsRow" style="display:none;">
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-icon" id="iconLeadsPeriodo"></div>
+        <h2>Leads recibidos por periodo</h2>
+      </div>
+      <p class="help">Cuántos leads se están administrando ahora mismo, vistos de dos formas — por asesor y por embudo. Las dos sumas tienen que coincidir: es la misma población de leads, nada más que el desglose es distinto.</p>
+      <div id="leadsPeriodoStats"></div>
+      <div style="display:flex; gap:20px; flex-wrap:wrap; margin-top:14px;">
+        <div style="flex:1; min-width:260px;">
+          <h3 style="font-family:var(--display); font-size:12.5px; color:var(--ink-soft); font-weight:600; margin:0 0 8px; text-decoration:underline; text-underline-offset:3px;">Leads recibidos por asesor</h3>
+          <p class="help" style="margin-bottom:8px;">Mide capacidad instalada. Con solo 2 usuarios en esta cuenta y cada embudo ya ligado a una persona, este corte casi coincide con "por embudo" — se deja igual por si en algún momento crece el equipo.</p>
+          <div id="leadsPorAsesorTable"></div>
+        </div>
+        <div style="flex:1; min-width:260px;">
+          <h3 style="font-family:var(--display); font-size:12.5px; color:var(--ink-soft); font-weight:600; margin:0 0 8px; text-decoration:underline; text-underline-offset:3px;">Leads recibido por embudo</h3>
+          <p class="help" style="margin-bottom:8px;">Para revisar si cada embudo va cumpliendo su meta de leads entrantes del mes.</p>
+          <div id="leadsPorEmbudoTable"></div>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-icon" id="iconDesempeno"></div>
+        <h2>Desempeño del periodo</h2>
+      </div>
+      <p class="help">Cuántos leads entraron, cuántos llegaron a cotización/calificado, y cómo se perdieron los que se perdieron. No se muestra "Efectivo" porque ningún embudo de esta cuenta tiene esa etapa configurada en Kommo todavía (ver el análisis de compatibilidad). "Calificado" queda en 0 en Leads ISTONE, que tampoco la tiene.</p>
+      <div id="resultsStats"></div>
+      <div id="resultsTable"></div>
+      <details><summary>JSON crudo</summary><pre id="rawJson"></pre></details>
+    </div>
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-icon" id="iconCalificados"></div>
+        <h2>Calificados por embudo</h2>
+      </div>
+      <p class="help">Quién está parado en la etapa "Calificado" ahora mismo, en cada embudo, y a cuánto suma en pesos.</p>
+      <div id="crosstabStats"></div>
+      <div id="crosstabTable"></div>
+      <div class="help" id="crosstabExcluidos" style="margin-top:10px;"></div>
+      <details><summary>JSON crudo</summary><pre id="rawJsonCrosstab"></pre></details>
+    </div>
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-icon" id="iconGanados"></div>
+        <h2>Ganados del periodo</h2>
+      </div>
+      <p class="help">Proyectos cerrados (ganados) por embudo en el rango de fechas elegido, el monto total y el ticket promedio de venta.</p>
+      <div id="ganadosStats"></div>
+      <div id="ganadosTable"></div>
+      <h3 style="font-family:var(--display); font-size:13px; color:var(--ink-soft); font-weight:600; margin:22px 0 4px; letter-spacing:-.005em;">Desglose de leads ganados</h3>
+      <p class="help" style="margin-bottom:12px;">Cada venta cerrada en el periodo, con contacto, compañía, responsable y etiquetas. Ordenado de mayor a menor monto.</p>
+      <div id="ganadosDetalleTable"></div>
+    </div>
+  </div>
+
+  <div class="panel" id="callsPanel" style="display:none;">
+    <div class="panel-head">
+      <div class="panel-icon" id="iconLlamadas"></div>
+      <h2>Volumen de llamadas por asesor</h2>
+    </div>
+    <p class="help">Llamadas entrantes y salientes registradas en Kommo en el rango de fechas, agrupadas por quién realizó/registró la llamada. Esta cuenta todavía no tiene un proveedor de telefonía conectado (Twilio u otro), así que este panel queda listo para cuando se conecte uno — no lo quitamos porque el mecanismo ya funciona, solo falta el dato de origen.</p>
+    <div id="callsStats"></div>
+    <div id="callsTableCreador"></div>
+    <div class="help" id="callsNota" style="margin-top:10px;"></div>
+    <details><summary>JSON crudo</summary><pre id="rawJsonCalls"></pre></details>
+  </div>
+
+  <div class="panel" id="respTimesPanel" style="display:none;">
+    <div class="panel-head">
+      <div class="panel-icon" id="iconTiempos"></div>
+      <h2>Tiempos de respuesta a leads entrantes</h2>
+    </div>
+    <p class="help">Por cada embudo, el promedio de tiempo entre que el lead entró y recibió el primer contacto real del asesor/bot (mensaje o llamada saliente, lo que haya pasado primero), contando solo horas dentro de horario laboral (lunes a viernes, 9:00-18:00). En esta cuenta el dato viene siempre de WhatsApp, que sí está conectado.</p>
+    <div id="respTimesStats"></div>
+    <div id="respTimesTable"></div>
+    <div class="help" id="respTimesNota" style="margin-top:10px;"></div>
+    <details><summary>JSON crudo</summary><pre id="rawJsonRespTimes"></pre></details>
+  </div>
+
+</div>
+
+<script>
+/* ============================== ICONOS ============================== */
+const ICONS = {
+  layers: '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
+  sliders: '<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>',
+  target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+  dollar: '<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+  phone: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+  users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  arrowUpRight: '<line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/>',
+  arrowDownLeft: '<line x1="17" y1="7" x2="7" y2="17"/><polyline points="17 17 7 17 7 7"/>',
+  checkCircle: '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>',
+  xCircle: '<circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>',
+  trendingUp: '<polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/>',
+  zap: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+  barChart: '<line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/>',
+};
+function icon(name, color, size) {
+  size = size || 18;
+  color = color || 'currentColor';
+  return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="' + color + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (ICONS[name] || '') + '</svg>';
+}
+function paintIcon(elId, name, color) {
+  const el = document.getElementById(elId);
+  if (el) el.innerHTML = icon(name, color, 20);
+}
+function statCard(name, color, label, value, sub) {
+  return '<div class="stat-card" style="--stat-color:' + color + '">' +
+    '<div class="stat-icon">' + icon(name, color, 18) + '</div>' +
+    '<div><div class="stat-label">' + label + '</div><div class="stat-value">' + value + '</div>' +
+    (sub ? '<div class="stat-sub">' + sub + '</div>' : '') + '</div></div>';
+}
+function hashHue(str) {
+  let h = 0;
+  for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 360;
+  return Math.abs(h);
+}
+function avatarHtml(name) {
+  const initials = name.split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase() || '?';
+  const hue = hashHue(name);
+  return '<span class="avatar" style="width:28px;height:28px;background:hsl(' + hue + ' 22% 32%)">' + initials + '</span>';
+}
+
+paintIcon('brandIcon', 'layers', '#0f1117');
+paintIcon('iconFiltros', 'sliders', 'var(--c-neutral)');
+paintIcon('iconLeadsPeriodo', 'layers', 'var(--ink-soft)');
+paintIcon('iconDesempeno', 'layers', 'var(--ink-soft)');
+paintIcon('iconCalificados', 'target', 'var(--c-positive)');
+paintIcon('iconGanados', 'dollar', 'var(--ink-soft)');
+paintIcon('iconLlamadas', 'phone', 'var(--ink-soft)');
+paintIcon('iconTiempos', 'zap', 'var(--ink-soft)');
+
+/* ============================== DATOS ============================== */
+// OJO: mismo host de n8n que Digital Crew, solo cambia el path del webhook.
+// Si el flujo de sojeda termina viviendo en otro servidor, cambia esta URL.
+const WEBHOOK_URL = "https://digital-crew-n8n.xrzfaj.easypanel.host/webhook/AI-AUDITORIA-SOJEDA";
+
+const els = {
+  dateFrom: document.getElementById('dateFrom'),
+  dateTo: document.getElementById('dateTo'),
+  filterByToggle: document.getElementById('filterByToggle'),
+  pipelineChecks: document.getElementById('pipelineChecks'),
+  agentChecks: document.getElementById('agentChecks'),
+  tagChecks: document.getElementById('tagChecks'),
+  btnGenerar: document.getElementById('btnGenerar'),
+  calificadosToggle: document.getElementById('calificadosToggle'),
+  status: document.getElementById('status'),
+  resultsRow: document.getElementById('resultsRow'),
+  resultsStats: document.getElementById('resultsStats'),
+  resultsTable: document.getElementById('resultsTable'),
+  rawJson: document.getElementById('rawJson'),
+  leadsPeriodoStats: document.getElementById('leadsPeriodoStats'),
+  leadsPorAsesorTable: document.getElementById('leadsPorAsesorTable'),
+  leadsPorEmbudoTable: document.getElementById('leadsPorEmbudoTable'),
+  crosstabStats: document.getElementById('crosstabStats'),
+  crosstabTable: document.getElementById('crosstabTable'),
+  crosstabExcluidos: document.getElementById('crosstabExcluidos'),
+  rawJsonCrosstab: document.getElementById('rawJsonCrosstab'),
+  ganadosStats: document.getElementById('ganadosStats'),
+  ganadosTable: document.getElementById('ganadosTable'),
+  ganadosDetalleTable: document.getElementById('ganadosDetalleTable'),
+  callsPanel: document.getElementById('callsPanel'),
+  callsStats: document.getElementById('callsStats'),
+  callsTableCreador: document.getElementById('callsTableCreador'),
+  callsNota: document.getElementById('callsNota'),
+  rawJsonCalls: document.getElementById('rawJsonCalls'),
+  respTimesPanel: document.getElementById('respTimesPanel'),
+  respTimesStats: document.getElementById('respTimesStats'),
+  respTimesTable: document.getElementById('respTimesTable'),
+  respTimesNota: document.getElementById('respTimesNota'),
+  rawJsonRespTimes: document.getElementById('rawJsonRespTimes'),
+};
+
+let filterBy = 'created_at';
+let calificadosMode = 'actual';
+let agentsCatalog = [];
+
+els.calificadosToggle.addEventListener('click', (e) => {
+  const label = e.target.closest('label');
+  if (!label) return;
+  [...els.calificadosToggle.children].forEach(l => l.classList.remove('active'));
+  label.classList.add('active');
+  calificadosMode = label.dataset.value;
+});
+
+els.filterByToggle.addEventListener('click', (e) => {
+  const label = e.target.closest('label');
+  if (!label) return;
+  [...els.filterByToggle.children].forEach(l => l.classList.remove('active'));
+  label.classList.add('active');
+  filterBy = label.dataset.value;
+});
+
+function fmt(d) { return d.toISOString().slice(0, 10); }
+
+document.querySelectorAll('[data-preset]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const today = new Date();
+    let from, to;
+    if (btn.dataset.preset === 'hoy') { from = today; to = today; }
+    if (btn.dataset.preset === 'semana') {
+      const day = (today.getDay() + 6) % 7;
+      from = new Date(today); from.setDate(today.getDate() - day);
+      to = today;
+    }
+    if (btn.dataset.preset === 'mes') {
+      from = new Date(today.getFullYear(), today.getMonth(), 1);
+      to = today;
+    }
+    if (btn.dataset.preset === 'mesPasado') {
+      from = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+      to = new Date(today.getFullYear(), today.getMonth(), 0);
+    }
+    els.dateFrom.value = fmt(from);
+    els.dateTo.value = fmt(to);
+  });
+});
+
+(function setDefaultDates() {
+  const today = new Date();
+  const first = new Date(today.getFullYear(), today.getMonth(), 1);
+  els.dateFrom.value = fmt(first);
+  els.dateTo.value = fmt(today);
+})();
+
+function setStatus(text, kind) { els.status.textContent = text; els.status.className = 'status ' + kind; }
+
+function extractPayload(data, requiredKey) {
+  const candidates = [data, Array.isArray(data) ? data[0] : null, Array.isArray(data) && data[0] ? data[0].json : null];
+  for (const c of candidates) { if (c && typeof c === 'object' && requiredKey in c) return c; }
+  throw new Error(`La respuesta no tiene la forma esperada (busqué "${requiredKey}"). Respuesta cruda:\n` + JSON.stringify(data, null, 2).slice(0, 1500));
+}
+
+async function callWebhook(body) {
+  const res = await fetch(WEBHOOK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!res.ok) throw new Error(`El webhook respondió ${res.status}. Revisa que el workflow esté activo en n8n.`);
+  return res.json();
+}
+
+function pct(n, total) { return total ? Math.round((n / total) * 100) + '%' : '0%'; }
+
+(async function cargarCatalogo() {
+  try {
+    const data = await callWebhook({ type: 'scan' });
+    const scanData = extractPayload(data, 'pipelines');
+    agentsCatalog = scanData.agents || [];
+    els.pipelineChecks.innerHTML = scanData.pipelines.map(p => `<label class="chip"><input type="checkbox" value="${p.id}" class="pipelineCheck"><span class="chip-dot"></span>${p.name}</label>`).join('');
+    els.agentChecks.innerHTML = scanData.agents.map(a => `<label class="chip"><input type="checkbox" value="${a.id}" class="agentCheck"><span class="chip-dot"></span>${a.name}</label>`).join('');
+    els.tagChecks.innerHTML = (scanData.tags || []).map(t => `<label class="chip"><input type="checkbox" value="${t.id}" class="tagCheck"><span class="chip-dot"></span>${t.name}</label>`).join('') || '<span class="help">Sin etiquetas en la cuenta.</span>';
+    setStatus('Catálogo listo.', 'ok');
+  } catch (err) {
+    setStatus('No se pudo cargar el catálogo: ' + err.message, 'err');
+    console.error(err);
+  }
+})();
+
+els.btnGenerar.addEventListener('click', async () => {
+  if (!els.dateFrom.value || !els.dateTo.value) {
+    setStatus('Falta elegir el rango de fechas.', 'err');
+    return;
+  }
+  const pipelineIds = [...document.querySelectorAll('.pipelineCheck:checked')].map(c => Number(c.value));
+  const agentIds = [...document.querySelectorAll('.agentCheck:checked')].map(c => Number(c.value));
+  const tagIds = [...document.querySelectorAll('.tagCheck:checked')].map(c => Number(c.value));
+  const useSnapshot = calificadosMode === 'actual';
+
+  els.btnGenerar.disabled = true;
+  setStatus('Generando reporte de desempeño, cross-tab de calificados, llamadas y tiempos de respuesta…', 'pending');
+  els.resultsRow.style.display = 'none';
+
+  try {
+    const perfBody = {
+      type: 'leads', view: 'performance',
+      date_from: els.dateFrom.value, date_to: els.dateTo.value,
+      filter_by: filterBy,
+      pipeline_ids: pipelineIds, agent_ids: agentIds, tag_ids: tagIds,
+    };
+    const crossBody = {
+      type: 'leads', view: 'qualified_crosstab',
+      pipeline_ids: pipelineIds, agent_ids: agentIds, tag_ids: tagIds,
+    };
+    if (!useSnapshot) { crossBody.date_from = els.dateFrom.value; crossBody.date_to = els.dateTo.value; }
+    const callsBody = {
+      type: 'calls',
+      date_from: els.dateFrom.value, date_to: els.dateTo.value,
+      agent_ids: agentIds,
+    };
+    const respTimesBody = {
+      type: 'leads', view: 'response_times',
+      date_from: els.dateFrom.value, date_to: els.dateTo.value,
+      pipeline_ids: pipelineIds,
+    };
+
+    const [perfData, crossData, callsData, respTimesData] = await Promise.all([
+      callWebhook(perfBody), callWebhook(crossBody), callWebhook(callsBody), callWebhook(respTimesBody)
+    ]);
+
+    const perfPayload = extractPayload(perfData, 'por_embudo');
+    renderLeadsPorPeriodo(perfPayload);
+    renderResultados(perfPayload);
+    renderGanados(perfPayload);
+    els.rawJson.textContent = JSON.stringify(perfData, null, 2);
+
+    const crossPayload = extractPayload(crossData, 'totales');
+    renderCrosstab(crossPayload);
+    els.rawJsonCrosstab.textContent = JSON.stringify(crossData, null, 2);
+
+    const callsPayload = extractPayload(callsData, 'por_creador');
+    renderLlamadas(callsPayload);
+    els.rawJsonCalls.textContent = JSON.stringify(callsData, null, 2);
+
+    const respTimesPayload = extractPayload(respTimesData, 'por_embudo');
+    renderTiemposRespuesta(respTimesPayload);
+    els.rawJsonRespTimes.textContent = JSON.stringify(respTimesData, null, 2);
+
+    els.resultsRow.style.display = 'block';
+    els.callsPanel.style.display = 'block';
+    els.respTimesPanel.style.display = 'block';
+    setStatus(`Listo · ${perfPayload.total_leads_extraidos} leads · ${crossPayload.totales.leads_calificados} calificados · ${callsPayload.total_llamadas} llamadas`, 'ok');
+  } catch (err) {
+    setStatus('No se pudo generar el reporte: ' + err.message, 'err');
+    console.error(err);
+  } finally {
+    els.btnGenerar.disabled = false;
+  }
+});
+
+/* ============================== RENDER: Leads por periodo ============================== */
+function miniTabla(rows, labelCol) {
+  if (!rows.length) return '<div class="empty">Sin datos.</div>';
+  const total = rows.reduce((s, r) => s + r.valor, 0);
+  const filas = rows.map(r => `
+    <tr>
+      <td>${r.etiqueta}</td>
+      <td class="num"><span class="numval">${r.valor}</span></td>
+    </tr>`).join('');
+  return `
+    <div class="table-scroll">
+    <table>
+      <thead><tr><th>${labelCol}</th><th class="num">Leads</th></tr></thead>
+      <tbody>${filas}
+        <tr class="totales"><td>Total</td><td class="num"><span class="numval">${total}</span></td></tr>
+      </tbody>
+    </table>
+    </div>`;
+}
+
+// Sin metas mensuales definidas todavia para estos 4 embudos (leads_sergio,
+// leads_bernardo, leads_istone, leads_opa) -- se deja vacio a proposito, igual
+// que linkedin/luna_ia_web en Digital Crew: la tabla ya sabe mostrar "-" en
+// vez de una barra de progreso cuando un embudo no tiene meta configurada.
+const METAS_MENSUALES = {};
+
+function metaProgressHtml(valor, meta) {
+  if (!meta) {
+    return '<div class="meta-progress">' +
+      '<span class="meta-progress-pct meta-progress-pct--empty">–</span>' +
+      '<span class="meta-progress-track"><span class="meta-progress-fill" style="width:0%"></span></span>' +
+      '</div>';
+  }
+  const pctNum = (valor / meta) * 100;
+  const fillWidth = Math.min(pctNum, 100);
+  return '<div class="meta-progress">' +
+    '<span class="meta-progress-pct">' + pctNum.toFixed(1) + '%</span>' +
+    '<span class="meta-progress-track"><span class="meta-progress-fill" style="width:' + fillWidth + '%"></span></span>' +
+    '</div>';
+}
+
+function tablaLeadsPorEmbudo(rows) {
+  if (!rows.length) return '<div class="empty">Sin datos.</div>';
+  const total = rows.reduce((s, r) => s + r.valor, 0);
+  const filas = rows.map(r => {
+    const meta = METAS_MENSUALES[r.etiqueta] || null;
+    return `
+    <tr>
+      <td>${r.etiqueta}</td>
+      <td class="num">${meta || '–'}</td>
+      <td class="num"><span class="numval">${r.valor}</span></td>
+      <td class="num">${metaProgressHtml(r.valor, meta)}</td>
+    </tr>`;
+  }).join('');
+  return `
+    <div class="table-scroll">
+    <table>
+      <thead><tr><th>Embudo</th><th class="num">Meta mensual</th><th class="num">Leads</th><th class="num">% Meta cumplida</th></tr></thead>
+      <tbody>${filas}
+        <tr class="totales"><td>Total</td><td class="num">–</td><td class="num"><span class="numval">${total}</span></td><td class="num">–</td></tr>
+      </tbody>
+    </table>
+    </div>`;
+}
+
+function renderLeadsPorPeriodo(payload) {
+  const porAsesor = payload.leads_por_asesor || {};
+  const porEmbudo = payload.leads_por_embudo || {};
+
+  const filasAsesor = Object.entries(porAsesor)
+    .map(([uid, valor]) => ({ etiqueta: nombreAgente(uid), valor }))
+    .sort((a, b) => b.valor - a.valor);
+  const filasEmbudo = Object.entries(porEmbudo)
+    .map(([key, valor]) => ({ etiqueta: key, valor }))
+    .filter(r => r.valor > 0)
+    .sort((a, b) => b.valor - a.valor);
+
+  const totalAsesor = filasAsesor.reduce((s, r) => s + r.valor, 0);
+  const totalEmbudo = filasEmbudo.reduce((s, r) => s + r.valor, 0);
+
+  els.leadsPeriodoStats.innerHTML = '<div class="stats-row">' +
+    statCard('layers', 'var(--ink-soft)', 'Total leads del periodo', totalAsesor) +
+    statCard('users', 'var(--ink-soft)', 'Asesores con leads', filasAsesor.length) +
+    (totalAsesor !== totalEmbudo
+      ? statCard('xCircle', 'var(--c-loss)', 'Revisar', 'sumas no coinciden (' + totalAsesor + ' vs ' + totalEmbudo + ')')
+      : '') +
+    '</div>';
+
+  els.leadsPorAsesorTable.innerHTML = miniTabla(filasAsesor, 'Asesor');
+  els.leadsPorEmbudoTable.innerHTML = tablaLeadsPorEmbudo(filasEmbudo);
+}
+
+/* ============================== RENDER: Desempeño ============================== */
+function renderResultados(payload) {
+  const embudos = Object.values(payload.por_embudo || {});
+  if (!embudos.length) { els.resultsStats.innerHTML = ''; els.resultsTable.innerHTML = '<div class="empty">Sin leads en este periodo con estos filtros.</div>'; return; }
+  const totales = embudos.reduce((acc, e) => {
+    acc.total += e.total; acc.efectivo += e.efectivo; acc.cotizacion += e.cotizacion;
+    acc.calificado += e.calificado; acc.ganado += e.ganado; acc.perdido += e.perdido; acc.monto_ganado += e.monto_ganado;
+    return acc;
+  }, { total: 0, efectivo: 0, cotizacion: 0, calificado: 0, ganado: 0, perdido: 0, monto_ganado: 0 });
+
+  els.resultsStats.innerHTML = '<div class="stats-row">' +
+    statCard('layers', 'var(--ink-soft)', 'Total leads', totales.total) +
+    statCard('checkCircle', 'var(--c-positive)', 'Ganados', totales.ganado, pct(totales.ganado, totales.total) + ' de conversión') +
+    statCard('dollar', 'var(--ink-soft)', 'Monto ganado', '$' + totales.monto_ganado.toLocaleString('es-MX', {maximumFractionDigits:0})) +
+    statCard('xCircle', 'var(--c-loss)', 'Perdidos', totales.perdido) +
+    '</div>';
+
+  const rows = embudos.map(e => {
+    const motivosOrdenados = Object.entries(e.motivos_perdida).sort((a, b) => b[1] - a[1]);
+    const motivosCompleto = motivosOrdenados.map(([m, c]) => `${m} (${c})`).join(', ') || 'Sin pérdidas';
+    const motivosCorto = motivosOrdenados.slice(0, 1).map(([m, c]) => `${m} (${c})`).join(', ')
+      + (motivosOrdenados.length > 1 ? ` +${motivosOrdenados.length - 1} más` : '') || '—';
+    return `
+    <tr>
+      <td>${e.embudo}</td>
+      <td class="num"><span class="numval">${e.total}</span></td>
+      <td class="num"><span class="numval">${e.cotizacion}</span><span class="pct">${pct(e.cotizacion, e.total)}</span></td>
+      <td class="num"><span class="numval">${e.calificado}</span><span class="pct">${pct(e.calificado, e.total)}</span></td>
+      <td class="num"><span class="numval">${e.ganado}</span></td>
+      <td class="num"><span class="numval">$${e.monto_ganado.toLocaleString('es-MX')}</span></td>
+      <td class="num"><span class="numval">${pct(e.ganado, e.total)}</span></td>
+      <td class="num"><span class="numval">${pct(e.ganado, e.total)}</span></td>
+      <td class="num"><span class="numval">${e.perdido}</span></td>
+      <td class="motivos" title="${motivosCompleto}">${motivosCorto}</td>
+    </tr>`;
+  }).join('');
+
+  els.resultsTable.innerHTML = `
+    <div class="table-scroll">
+    <table>
+      <thead><tr><th>Embudo</th><th class="num">Total</th><th class="num">Cotiz.</th><th class="num">Calif.</th><th class="num">Ganado</th><th class="num">Monto</th><th class="num">Tasa conv.</th><th class="num">Tasa cierre</th><th class="num">Perdido</th><th>Motivos</th></tr></thead>
+      <tbody>${rows}
+        <tr class="totales">
+          <td>Total</td><td class="num"><span class="numval">${totales.total}</span></td>
+          <td class="num"><span class="numval">${totales.cotizacion}</span><span class="pct">${pct(totales.cotizacion, totales.total)}</span></td>
+          <td class="num"><span class="numval">${totales.calificado}</span><span class="pct">${pct(totales.calificado, totales.total)}</span></td>
+          <td class="num"><span class="numval">${totales.ganado}</span></td><td class="num"><span class="numval">$${totales.monto_ganado.toLocaleString('es-MX')}</span></td>
+          <td class="num"><span class="numval">${pct(totales.ganado, totales.total)}</span></td>
+          <td class="num"><span class="numval">${pct(totales.ganado, totales.total)}</span></td>
+          <td class="num"><span class="numval">${totales.perdido}</span></td><td></td>
+        </tr>
+      </tbody>
+    </table>
+    </div>`;
+}
+
+/* ============================== RENDER: Calificados ============================== */
+function renderCrosstab(payload) {
+  const embudos = Object.values(payload.por_embudo || {});
+  if (!embudos.length) { els.crosstabStats.innerHTML = ''; els.crosstabTable.innerHTML = '<div class="empty">Sin resultados.</div>'; return; }
+
+  els.crosstabStats.innerHTML = '<div class="stats-row">' +
+    statCard('target', 'var(--c-positive)', 'Leads calificados', payload.totales.leads_calificados) +
+    statCard('dollar', 'var(--ink-soft)', 'Monto calificado', '$' + payload.totales.monto_calificado.toLocaleString('es-MX')) +
+    '</div>';
+
+  const rows = embudos.map(e => `<tr><td>${e.embudo}</td><td class="num">${e.leads_calificados}</td><td class="num">$${e.monto_calificado.toLocaleString('es-MX')}</td></tr>`).join('');
+  els.crosstabTable.innerHTML = `
+    <div class="table-scroll">
+    <table>
+      <thead><tr><th>Embudo</th><th class="num">Leads calificados</th><th class="num">Monto</th></tr></thead>
+      <tbody>${rows}
+        <tr class="totales"><td>Total</td><td class="num">${payload.totales.leads_calificados}</td><td class="num">$${payload.totales.monto_calificado.toLocaleString('es-MX')}</td></tr>
+      </tbody>
+    </table>
+    </div>`;
+  const excluidos = payload.embudos_excluidos_sin_etapa_calificado || [];
+  els.crosstabExcluidos.textContent = excluidos.length ? `No incluidos (sin etapa "Calificado"): ${excluidos.join(', ')}` : '';
+}
+
+/* ============================== RENDER: Ganados ============================== */
+function renderGanados(payload) {
+  const embudos = Object.values(payload.por_embudo || {}).filter(e => e.ganado > 0);
+  renderGanadosDetalle(payload.ganados_detalle || []);
+  if (!embudos.length) { els.ganadosStats.innerHTML = ''; els.ganadosTable.innerHTML = '<div class="empty">Sin ganados en este periodo con estos filtros.</div>'; return; }
+  const totalProyectos = embudos.reduce((s, e) => s + e.ganado, 0);
+  const totalMonto = embudos.reduce((s, e) => s + e.monto_ganado, 0);
+  const ticketTotal = totalProyectos ? (totalMonto / totalProyectos) : 0;
+
+  els.ganadosStats.innerHTML = '<div class="stats-row">' +
+    statCard('checkCircle', 'var(--c-positive)', 'Proyectos', totalProyectos) +
+    statCard('dollar', 'var(--ink-soft)', 'Monto total', '$' + totalMonto.toLocaleString('es-MX', {maximumFractionDigits:0})) +
+    statCard('barChart', 'var(--ink-soft)', 'Ticket promedio', '$' + ticketTotal.toLocaleString('es-MX', {maximumFractionDigits:0})) +
+    '</div>';
+
+  const rows = embudos.map(e => {
+    const ticket = e.ganado ? (e.monto_ganado / e.ganado) : 0;
+    return `
+    <tr>
+      <td>${e.embudo}</td>
+      <td class="num"><span class="numval">${e.ganado}</span></td>
+      <td class="num"><span class="numval">$${e.monto_ganado.toLocaleString('es-MX', {maximumFractionDigits:0})}</span></td>
+      <td class="num"><span class="numval">$${ticket.toLocaleString('es-MX', {maximumFractionDigits:0})}</span></td>
+    </tr>`;
+  }).join('');
+  els.ganadosTable.innerHTML = `
+    <div class="table-scroll">
+    <table>
+      <thead><tr><th>Embudo</th><th class="num">Proyectos</th><th class="num">Monto (MXN)</th><th class="num">Ticket promedio</th></tr></thead>
+      <tbody>${rows}
+        <tr class="totales">
+          <td>Total</td>
+          <td class="num"><span class="numval">${totalProyectos}</span></td>
+          <td class="num"><span class="numval">$${totalMonto.toLocaleString('es-MX', {maximumFractionDigits:0})}</span></td>
+          <td class="num"><span class="numval">$${ticketTotal.toLocaleString('es-MX', {maximumFractionDigits:0})}</span></td>
+        </tr>
+      </tbody>
+    </table>
+    </div>`;
+}
+
+function renderGanadosDetalle(detalle) {
+  if (!detalle.length) { els.ganadosDetalleTable.innerHTML = '<div class="empty">Sin ganados en este periodo con estos filtros.</div>'; return; }
+  const rows = detalle.map(g => `
+    <tr>
+      <td>${g.nombre_lead}</td>
+      <td>${g.nombre_contacto || '—'}</td>
+      <td class="num"><span class="numval">$${(g.monto || 0).toLocaleString('es-MX')}</span></td>
+      <td>${g.compania || '—'}</td>
+      <td><span class="person-cell">${avatarHtml(nombreAgente(g.responsible_user_id))}${nombreAgente(g.responsible_user_id)}</span></td>
+      <td>${(g.etiquetas && g.etiquetas.length) ? g.etiquetas.join(', ') : '—'}</td>
+    </tr>`).join('');
+  els.ganadosDetalleTable.innerHTML = `
+    <div class="table-scroll">
+    <table>
+      <thead><tr><th>Nombre lead</th><th>Contacto</th><th class="num">Monto</th><th>Compañía</th><th>Responsable</th><th>Etiquetas</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    </div>`;
+}
+
+
+function nombreAgente(id) {
+  const found = agentsCatalog.find(a => String(a.id) === String(id));
+  return found ? found.name : `Usuario ${id}`;
+}
+function fmtDuracion(segundos) {
+  const h = Math.floor(segundos / 3600);
+  const m = Math.floor((segundos % 3600) / 60);
+  if (h > 0) return `${h}h ${m}m`;
+  return `${m}m`;
+}
+function tablaAgentes(agentes, integracionDetectada) {
+  if (!agentes.length) {
+    if (integracionDetectada === false) {
+      return '<div class="empty">No se encontró ningún proveedor de telefonía conectado en esta cuenta — cero llamadas registradas en todo el historial de Kommo. Este panel queda listo y se llenará solo en cuanto se conecte uno (Twilio u otro).</div>';
+    }
+    return '<div class="empty">Sin llamadas en este periodo.</div>';
+  }
+  agentes = [...agentes].sort((a, b) => b.total - a.total);
+  const totales = agentes.reduce((acc, a) => {
+    acc.salientes += a.salientes; acc.entrantes += a.entrantes; acc.total += a.total; acc.duracion_segundos += a.duracion_segundos;
+    return acc;
+  }, { salientes: 0, entrantes: 0, total: 0, duracion_segundos: 0 });
+  const rows = agentes.map(a => `
+    <tr>
+      <td><span class="person-cell">${avatarHtml(nombreAgente(a.agent_id))}${nombreAgente(a.agent_id)}</span></td>
+      <td class="num">${a.salientes}</td>
+      <td class="num">${a.entrantes}</td>
+      <td class="num">${a.total}</td>
+      <td class="num">${fmtDuracion(a.duracion_segundos)}</td>
+    </tr>`).join('');
+  return `
+    <div class="table-scroll">
+    <table>
+      <thead><tr><th>Asesor</th><th class="num">Salientes</th><th class="num">Entrantes</th><th class="num">Total</th><th class="num">Duración</th></tr></thead>
+      <tbody>${rows}
+        <tr class="totales">
+          <td>Total</td>
+          <td class="num">${totales.salientes}</td>
+          <td class="num">${totales.entrantes}</td>
+          <td class="num">${totales.total}</td>
+          <td class="num">${fmtDuracion(totales.duracion_segundos)}</td>
+        </tr>
+      </tbody>
+    </table>
+    </div>`;
+}
+function renderLlamadas(payload) {
+  const agentes = Object.values(payload.por_creador || {});
+  const totales = agentes.reduce((acc, a) => {
+    acc.salientes += a.salientes; acc.entrantes += a.entrantes; acc.total += a.total; acc.duracion_segundos += a.duracion_segundos;
+    return acc;
+  }, { salientes: 0, entrantes: 0, total: 0, duracion_segundos: 0 });
+
+  els.callsStats.innerHTML = '<div class="stats-row">' +
+    statCard('users', 'var(--ink-soft)', 'Asesores', agentes.length, 'Activos en el periodo') +
+    statCard('arrowUpRight', 'var(--ink-soft)', 'Salientes', totales.salientes) +
+    statCard('arrowDownLeft', 'var(--ink-soft)', 'Entrantes', totales.entrantes) +
+    statCard('phone', 'var(--ink-soft)', 'Total llamadas', totales.total) +
+    statCard('clock', 'var(--ink-soft)', 'Tiempo total', fmtDuracion(totales.duracion_segundos)) +
+    '</div>';
+
+  els.callsTableCreador.innerHTML = tablaAgentes(agentes, payload.integracion_telefonia_detectada);
+  els.callsNota.textContent = payload.nota_metodologica || '';
+}
+
+/* ============================== RENDER: Tiempos de respuesta ============================== */
+function fmtDuracionCorta(segundos) {
+  if (segundos == null) return '—';
+  const h = Math.floor(segundos / 3600);
+  const m = Math.round((segundos % 3600) / 60);
+  if (h > 0) return `${h}h ${m}m`;
+  return `${m}m`;
+}
+function renderTiemposRespuesta(payload) {
+  const embudos = Object.values(payload.por_embudo || {});
+  if (!embudos.length) { els.respTimesStats.innerHTML = ''; els.respTimesTable.innerHTML = '<div class="empty">Sin datos en este periodo.</div>'; return; }
+
+  const totalEntrantes = embudos.reduce((s, e) => s + e.leads_entrantes, 0);
+  const totalContactados = embudos.reduce((s, e) => s + e.leads_con_respuesta, 0);
+  const sumaHabiles = embudos.reduce((s, e) => s + e.promedio_segundos_habiles * e.leads_con_respuesta, 0);
+  const promGeneralHabil = totalContactados ? Math.round(sumaHabiles / totalContactados) : 0;
+
+  els.respTimesStats.innerHTML = '<div class="stats-row">' +
+    statCard('layers', 'var(--ink-soft)', 'Entrantes', totalEntrantes) +
+    statCard('checkCircle', 'var(--c-positive)', 'Contactados', totalContactados) +
+    statCard('zap', 'var(--ink-soft)', 'Promedio (horario laboral)', fmtDuracionCorta(promGeneralHabil)) +
+    '</div>';
+
+  const rows = embudos.map(e => `
+    <tr>
+      <td>${e.embudo}</td>
+      <td class="num">${e.leads_entrantes}</td>
+      <td class="num">${e.leads_con_respuesta}</td>
+      <td class="num">${fmtDuracionCorta(e.promedio_segundos_habiles)}</td>
+      <td class="num">${fmtDuracionCorta(e.promedio_segundos_real)}</td>
+    </tr>`).join('');
+  els.respTimesTable.innerHTML = `
+    <div class="table-scroll">
+    <table>
+      <thead><tr><th>Embudo</th><th class="num">Entrantes</th><th class="num">Contactados</th><th class="num">Promedio (horario laboral)</th><th class="num">Promedio (real)</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    </div>`;
+  els.respTimesNota.textContent = payload.nota_metodologica || '';
+}
+</script>
+</body>
+</html>

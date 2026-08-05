@@ -241,6 +241,8 @@
     <div class="status pending" id="status">Cargando catálogo…</div>
   </header>
 
+  <div id="totalMesStat" style="margin-bottom:18px;"></div>
+
   <div class="panel">
     <div class="panel-head">
       <div class="panel-icon" id="iconFiltros"></div>
@@ -330,7 +332,7 @@
         <div class="panel-icon" id="iconDesempeno"></div>
         <h2>Desempeño del periodo</h2>
       </div>
-      <p class="help">Cuántos leads entraron, cuántos llegaron a cotización/calificado, y cómo se perdieron los que se perdieron. No se muestra "Efectivo" porque ningún embudo de esta cuenta tiene esa etapa configurada en Kommo todavía (ver el análisis de compatibilidad). "Calificado" queda en 0 en Leads ISTONE, que tampoco la tiene.</p>
+      <p class="help">El embudo completo: cuántos leads entraron, a cuántos se les dio contacto efectivo, cuántos agendaron Zoom/llamada, cuántos llegaron a cotización y a negociación, y cómo se perdieron los que se perdieron. "Contacto efectivo" no sale de una etapa de Kommo — cuenta el primer WhatsApp saliente o nota manual, lo que pase primero (meta de referencia del cliente: ~70%). "Zoom agendado" sale en "—" en Leads ISTONE, que no agenda Zoom como paso de venta.</p>
       <div id="resultsStats"></div>
       <div id="resultsTable"></div>
       <details><summary>JSON crudo</summary><pre id="rawJson"></pre></details>
@@ -338,12 +340,15 @@
     <div class="panel">
       <div class="panel-head">
         <div class="panel-icon" id="iconCalificados"></div>
-        <h2>Calificados por embudo</h2>
+        <h2>Calificados por periodo</h2>
       </div>
-      <p class="help">Quién está parado en la etapa "Calificado" ahora mismo, en cada embudo, y a cuánto suma en pesos.</p>
+      <p class="help">Calificado = lead parado ahora mismo en la etapa de cotización o en la de negociación (todavía no se gana ni se pierde). Por embudo, cuántos hay y a cuánto suman en pesos.</p>
       <div id="crosstabStats"></div>
       <div id="crosstabTable"></div>
       <div class="help" id="crosstabExcluidos" style="margin-top:10px;"></div>
+      <h3 style="font-family:var(--display); font-size:13px; color:var(--ink-soft); font-weight:600; margin:22px 0 4px; letter-spacing:-.005em;">Desglose de leads calificados</h3>
+      <p class="help" style="margin-bottom:12px;">Cada lead calificado ahora mismo, con en cuál de las dos etapas está parado, contacto, compañía, responsable y etiquetas. Ordenado de mayor a menor monto.</p>
+      <div id="calificadosDetalleTable"></div>
       <details><summary>JSON crudo</summary><pre id="rawJsonCrosstab"></pre></details>
     </div>
     <div class="panel">
@@ -377,7 +382,8 @@
       <div class="panel-icon" id="iconTiempos"></div>
       <h2>Tiempos de respuesta a leads entrantes</h2>
     </div>
-    <p class="help">Por cada embudo, el promedio de tiempo entre que el lead entró y recibió el primer contacto real del asesor/bot (mensaje o llamada saliente, lo que haya pasado primero), contando solo horas dentro de horario laboral (lunes a viernes, 9:00-18:00). En esta cuenta el dato viene siempre de WhatsApp, que sí está conectado.</p>
+    <p class="help">Por cada embudo, el promedio de tiempo entre que el lead entró y recibió la primera actividad real del asesor (mensaje de WhatsApp, llamada saliente o nota manual — lo que haya pasado primero), contando solo horas dentro de horario laboral (lunes a viernes, 9:00-18:00). No cuenta correo (Istone no tiene Gmail conectado) ni el simple cambio de etapa del lead. Estos mismos números (leads con respuesta / entrantes) son el KPI "Contacto efectivo" del Tablero de Desempeño.</p>
+    <p class="help">¿Quieren medir solo leads de campañas digitales, sin que los de ferias/expos les bajen el promedio? Todavía no existe un embudo "Expos" separado en Kommo — hoy esos leads viven dentro de "Leads de OPA" (etapa "Ferias prospectadas/prospectar"). En lo que se crea ese embudo (acción del cliente en Kommo, o pídemelo y lo ayudo a armar), pueden desmarcar los embudos que no quieran en el filtro "Embudos" de arriba antes de generar el reporte — ya funciona hoy, sin tocar nada más.</p>
     <div id="respTimesStats"></div>
     <div id="respTimesTable"></div>
     <div class="help" id="respTimesNota" style="margin-top:10px;"></div>
@@ -464,7 +470,9 @@ const els = {
   crosstabStats: document.getElementById('crosstabStats'),
   crosstabTable: document.getElementById('crosstabTable'),
   crosstabExcluidos: document.getElementById('crosstabExcluidos'),
+  calificadosDetalleTable: document.getElementById('calificadosDetalleTable'),
   rawJsonCrosstab: document.getElementById('rawJsonCrosstab'),
+  totalMesStat: document.getElementById('totalMesStat'),
   ganadosStats: document.getElementById('ganadosStats'),
   ganadosTable: document.getElementById('ganadosTable'),
   ganadosDetalleTable: document.getElementById('ganadosDetalleTable'),
@@ -563,6 +571,30 @@ function pct(n, total) { return total ? Math.round((n / total) * 100) + '%' : '0
   }
 })();
 
+// Punto 1 de la iteración del cliente: un total de "leads este mes" que no
+// depende de los filtros del formulario de abajo — se calcula una sola vez al
+// cargar la página, con el mes calendario actual completo y sin ningún filtro
+// de embudo/asesor/etiqueta, y se queda fijo aunque luego generes un reporte
+// con otro rango de fechas.
+(async function cargarTotalMesActual() {
+  try {
+    const today = new Date();
+    const first = new Date(today.getFullYear(), today.getMonth(), 1);
+    const data = await callWebhook({
+      type: 'leads', view: 'performance',
+      date_from: fmt(first), date_to: fmt(today),
+      filter_by: 'created_at',
+      pipeline_ids: [], agent_ids: [], tag_ids: [],
+    });
+    const payload = extractPayload(data, 'por_embudo');
+    els.totalMesStat.innerHTML = '<div class="stats-row">' +
+      statCard('layers', 'var(--c-positive)', 'Total leads este mes (todos los embudos, sin filtros)', payload.total_leads_extraidos) +
+      '</div>';
+  } catch (err) {
+    console.error('No se pudo cargar el total del mes:', err);
+  }
+})();
+
 els.btnGenerar.addEventListener('click', async () => {
   if (!els.dateFrom.value || !els.dateTo.value) {
     setStatus('Falta elegir el rango de fechas.', 'err');
@@ -604,21 +636,25 @@ els.btnGenerar.addEventListener('click', async () => {
       callWebhook(perfBody), callWebhook(crossBody), callWebhook(callsBody), callWebhook(respTimesBody)
     ]);
 
+    // Se extraen los 4 payloads antes de pintar nada porque el panel de
+    // Desempeño (Tablero 2) necesita el de tiempos de respuesta para sacar
+    // "Contacto efectivo" (se deriva de actividad ahí, no de una etapa).
     const perfPayload = extractPayload(perfData, 'por_embudo');
+    const crossPayload = extractPayload(crossData, 'totales');
+    const callsPayload = extractPayload(callsData, 'por_creador');
+    const respTimesPayload = extractPayload(respTimesData, 'por_embudo');
+
     renderLeadsPorPeriodo(perfPayload);
-    renderResultados(perfPayload);
+    renderResultados(perfPayload, respTimesPayload);
     renderGanados(perfPayload);
     els.rawJson.textContent = JSON.stringify(perfData, null, 2);
 
-    const crossPayload = extractPayload(crossData, 'totales');
     renderCrosstab(crossPayload);
     els.rawJsonCrosstab.textContent = JSON.stringify(crossData, null, 2);
 
-    const callsPayload = extractPayload(callsData, 'por_creador');
     renderLlamadas(callsPayload);
     els.rawJsonCalls.textContent = JSON.stringify(callsData, null, 2);
 
-    const respTimesPayload = extractPayload(respTimesData, 'por_embudo');
     renderTiemposRespuesta(respTimesPayload);
     els.rawJsonRespTimes.textContent = JSON.stringify(respTimesData, null, 2);
 
@@ -727,23 +763,48 @@ function renderLeadsPorPeriodo(payload) {
 }
 
 /* ============================== RENDER: Desempeño ============================== */
-function renderResultados(payload) {
+// Funnel nuevo (iteración cliente ISTONE, 31-jul-2026): Entrante -> Contacto
+// efectivo -> Zoom agendado -> Cotización -> Negociación. "Contacto efectivo"
+// no viene de este payload -- se deriva de actividad en Tiempos de Respuesta
+// (leads_con_respuesta), por eso esta función recibe los dos payloads y los
+// une por clave de embudo. numOrDash/pctChain pintan "—" en vez de "0 (0%)"
+// cuando un paso no existe para ese embudo (hoy solo pasa con "Zoom" en Leads
+// ISTONE) — un 0 real se leería como "nadie llegó", que sería engañoso.
+function numOrDash(v) { return v == null ? '—' : v; }
+function pctChain(numerator, denominator) {
+  if (numerator == null) return '—';
+  if (!denominator) return '0%';
+  return Math.round((numerator / denominator) * 100) + '%';
+}
+
+function renderResultados(payload, respTimesPayload) {
   const embudos = Object.values(payload.por_embudo || {});
   if (!embudos.length) { els.resultsStats.innerHTML = ''; els.resultsTable.innerHTML = '<div class="empty">Sin leads en este periodo con estos filtros.</div>'; return; }
+
+  const respPorEmbudo = (respTimesPayload && respTimesPayload.por_embudo) || {};
+  const efectivoDe = (embudoKey) => (respPorEmbudo[embudoKey] || {}).leads_con_respuesta || 0;
+
   const totales = embudos.reduce((acc, e) => {
-    acc.total += e.total; acc.efectivo += e.efectivo; acc.cotizacion += e.cotizacion;
-    acc.calificado += e.calificado; acc.ganado += e.ganado; acc.perdido += e.perdido; acc.monto_ganado += e.monto_ganado;
+    acc.total += e.total;
+    acc.efectivo += efectivoDe(e.embudo);
+    if (e.zoom != null) acc.zoom = (acc.zoom || 0) + e.zoom;
+    acc.cotizacion += (e.cotizacion || 0);
+    acc.negociacion += (e.negociacion || 0);
+    acc.ganado += e.ganado; acc.perdido += e.perdido; acc.monto_ganado += e.monto_ganado;
     return acc;
-  }, { total: 0, efectivo: 0, cotizacion: 0, calificado: 0, ganado: 0, perdido: 0, monto_ganado: 0 });
+  }, { total: 0, efectivo: 0, zoom: null, cotizacion: 0, negociacion: 0, ganado: 0, perdido: 0, monto_ganado: 0 });
 
   els.resultsStats.innerHTML = '<div class="stats-row">' +
     statCard('layers', 'var(--ink-soft)', 'Total leads', totales.total) +
+    statCard('zap', 'var(--c-positive)', 'Contacto efectivo', totales.efectivo, pctChain(totales.efectivo, totales.total) + ' · meta ref. 70%') +
     statCard('checkCircle', 'var(--c-positive)', 'Ganados', totales.ganado, pct(totales.ganado, totales.total) + ' de conversión') +
     statCard('dollar', 'var(--ink-soft)', 'Monto ganado', '$' + totales.monto_ganado.toLocaleString('es-MX', {maximumFractionDigits:0})) +
     statCard('xCircle', 'var(--c-loss)', 'Perdidos', totales.perdido) +
     '</div>';
 
   const rows = embudos.map(e => {
+    const efectivo = efectivoDe(e.embudo);
+    const cotizDenom = e.zoom != null ? e.zoom : efectivo; // si no hay etapa Zoom, cotización se compara contra efectivo
     const motivosOrdenados = Object.entries(e.motivos_perdida).sort((a, b) => b[1] - a[1]);
     const motivosCompleto = motivosOrdenados.map(([m, c]) => `${m} (${c})`).join(', ') || 'Sin pérdidas';
     const motivosCorto = motivosOrdenados.slice(0, 1).map(([m, c]) => `${m} (${c})`).join(', ')
@@ -752,12 +813,12 @@ function renderResultados(payload) {
     <tr>
       <td>${e.embudo}</td>
       <td class="num"><span class="numval">${e.total}</span></td>
-      <td class="num"><span class="numval">${e.cotizacion}</span><span class="pct">${pct(e.cotizacion, e.total)}</span></td>
-      <td class="num"><span class="numval">${e.calificado}</span><span class="pct">${pct(e.calificado, e.total)}</span></td>
+      <td class="num"><span class="numval">${efectivo}</span><span class="pct">${pctChain(efectivo, e.total)}</span></td>
+      <td class="num"><span class="numval">${numOrDash(e.zoom)}</span><span class="pct">${pctChain(e.zoom, efectivo)}</span></td>
+      <td class="num"><span class="numval">${numOrDash(e.cotizacion)}</span><span class="pct">${pctChain(e.cotizacion, cotizDenom)}</span></td>
+      <td class="num"><span class="numval">${numOrDash(e.negociacion)}</span><span class="pct">${pctChain(e.negociacion, e.cotizacion)}</span></td>
       <td class="num"><span class="numval">${e.ganado}</span></td>
       <td class="num"><span class="numval">$${e.monto_ganado.toLocaleString('es-MX')}</span></td>
-      <td class="num"><span class="numval">${pct(e.ganado, e.total)}</span></td>
-      <td class="num"><span class="numval">${pct(e.ganado, e.total)}</span></td>
       <td class="num"><span class="numval">${e.perdido}</span></td>
       <td class="motivos" title="${motivosCompleto}">${motivosCorto}</td>
     </tr>`;
@@ -766,15 +827,17 @@ function renderResultados(payload) {
   els.resultsTable.innerHTML = `
     <div class="table-scroll">
     <table>
-      <thead><tr><th>Embudo</th><th class="num">Total</th><th class="num">Cotiz.</th><th class="num">Calif.</th><th class="num">Ganado</th><th class="num">Monto</th><th class="num">Tasa conv.</th><th class="num">Tasa cierre</th><th class="num">Perdido</th><th>Motivos</th></tr></thead>
+      <thead><tr><th>Embudo</th><th class="num">Entrante</th><th class="num">Contacto efectivo</th><th class="num">Zoom agendado</th><th class="num">Cotización</th><th class="num">Negociación</th><th class="num">Ganado</th><th class="num">Monto</th><th class="num">Perdido</th><th>Motivos</th></tr></thead>
       <tbody>${rows}
         <tr class="totales">
-          <td>Total</td><td class="num"><span class="numval">${totales.total}</span></td>
-          <td class="num"><span class="numval">${totales.cotizacion}</span><span class="pct">${pct(totales.cotizacion, totales.total)}</span></td>
-          <td class="num"><span class="numval">${totales.calificado}</span><span class="pct">${pct(totales.calificado, totales.total)}</span></td>
-          <td class="num"><span class="numval">${totales.ganado}</span></td><td class="num"><span class="numval">$${totales.monto_ganado.toLocaleString('es-MX')}</span></td>
-          <td class="num"><span class="numval">${pct(totales.ganado, totales.total)}</span></td>
-          <td class="num"><span class="numval">${pct(totales.ganado, totales.total)}</span></td>
+          <td>Total</td>
+          <td class="num"><span class="numval">${totales.total}</span></td>
+          <td class="num"><span class="numval">${totales.efectivo}</span><span class="pct">${pctChain(totales.efectivo, totales.total)}</span></td>
+          <td class="num"><span class="numval">${numOrDash(totales.zoom)}</span><span class="pct">${pctChain(totales.zoom, totales.efectivo)}</span></td>
+          <td class="num"><span class="numval">${totales.cotizacion}</span><span class="pct">${pctChain(totales.cotizacion, totales.zoom != null ? totales.zoom : totales.efectivo)}</span></td>
+          <td class="num"><span class="numval">${totales.negociacion}</span><span class="pct">${pctChain(totales.negociacion, totales.cotizacion)}</span></td>
+          <td class="num"><span class="numval">${totales.ganado}</span></td>
+          <td class="num"><span class="numval">$${totales.monto_ganado.toLocaleString('es-MX')}</span></td>
           <td class="num"><span class="numval">${totales.perdido}</span></td><td></td>
         </tr>
       </tbody>
@@ -785,6 +848,7 @@ function renderResultados(payload) {
 /* ============================== RENDER: Calificados ============================== */
 function renderCrosstab(payload) {
   const embudos = Object.values(payload.por_embudo || {});
+  renderCalificadosDetalle(payload.calificados_detalle || []);
   if (!embudos.length) { els.crosstabStats.innerHTML = ''; els.crosstabTable.innerHTML = '<div class="empty">Sin resultados.</div>'; return; }
 
   els.crosstabStats.innerHTML = '<div class="stats-row">' +
@@ -802,8 +866,30 @@ function renderCrosstab(payload) {
       </tbody>
     </table>
     </div>`;
-  const excluidos = payload.embudos_excluidos_sin_etapa_calificado || [];
-  els.crosstabExcluidos.textContent = excluidos.length ? `No incluidos (sin etapa "Calificado"): ${excluidos.join(', ')}` : '';
+  const excluidos = payload.embudos_excluidos_sin_cotizacion_o_negociacion || [];
+  els.crosstabExcluidos.textContent = excluidos.length ? `No incluidos (falta etapa de cotización o de negociación): ${excluidos.join(', ')}` : '';
+}
+
+function renderCalificadosDetalle(detalle) {
+  if (!detalle.length) { els.calificadosDetalleTable.innerHTML = '<div class="empty">Sin leads calificados con estos filtros.</div>'; return; }
+  const rows = detalle.map(g => `
+    <tr>
+      <td>${g.nombre_lead}</td>
+      <td>${g.embudo}</td>
+      <td>${g.etapa_actual === 'negociacion' ? 'Negociación' : 'Cotización'}</td>
+      <td>${g.nombre_contacto || '—'}</td>
+      <td class="num"><span class="numval">$${(g.monto || 0).toLocaleString('es-MX')}</span></td>
+      <td>${g.compania || '—'}</td>
+      <td><span class="person-cell">${avatarHtml(nombreAgente(g.responsible_user_id))}${nombreAgente(g.responsible_user_id)}</span></td>
+      <td>${(g.etiquetas && g.etiquetas.length) ? g.etiquetas.join(', ') : '—'}</td>
+    </tr>`).join('');
+  els.calificadosDetalleTable.innerHTML = `
+    <div class="table-scroll">
+    <table>
+      <thead><tr><th>Nombre lead</th><th>Embudo</th><th>Etapa</th><th>Contacto</th><th class="num">Monto</th><th>Compañía</th><th>Responsable</th><th>Etiquetas</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    </div>`;
 }
 
 /* ============================== RENDER: Ganados ============================== */

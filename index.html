@@ -248,7 +248,7 @@
       <div class="panel-icon" id="iconFiltros"></div>
       <h2>Filtros</h2>
     </div>
-    <p class="help">El rango de fechas filtra el reporte de desempeño. El cross-tab de calificados es un corte del momento actual — solo usa fecha de creación si decides acotarlo, no fecha de cierre (un lead calificado, por definición, no está cerrado).</p>
+    <p class="help">El rango de fechas aplica a todo el reporte. "Calificados por periodo" es una foto del pipeline de hoy, así que ahí solo aplica la fecha de creación (un lead calificado todavía no está cerrado).</p>
 
     <div class="row">
       <div>
@@ -312,12 +312,12 @@
         <div class="panel-icon" id="iconLeadsPeriodo"></div>
         <h2>Leads recibidos por periodo</h2>
       </div>
-      <p class="help">Cuántos leads se están administrando ahora mismo, vistos de dos formas — por asesor y por embudo. Las dos sumas tienen que coincidir: es la misma población de leads, nada más que el desglose es distinto.</p>
+      <p class="help">Los leads que entraron en el periodo, vistos de dos formas: por asesor y por embudo. Son los mismos leads en ambas tablas, solo cambia el desglose, así que los dos totales coinciden.</p>
       <div id="leadsPeriodoStats"></div>
       <div style="display:flex; gap:20px; flex-wrap:wrap; margin-top:14px;">
         <div style="flex:1; min-width:260px;">
           <h3 style="font-family:var(--display); font-size:12.5px; color:var(--ink-soft); font-weight:600; margin:0 0 8px; text-decoration:underline; text-underline-offset:3px;">Leads recibidos por asesor</h3>
-          <p class="help" style="margin-bottom:8px;">Mide capacidad instalada. Con solo 2 usuarios en esta cuenta y cada embudo ya ligado a una persona, este corte casi coincide con "por embudo" — se deja igual por si en algún momento crece el equipo.</p>
+          <p class="help" style="margin-bottom:8px;">Cuántos leads está atendiendo cada asesor en el periodo.</p>
           <div id="leadsPorAsesorTable"></div>
         </div>
         <div style="flex:1; min-width:260px;">
@@ -332,7 +332,7 @@
         <div class="panel-icon" id="iconDesempeno"></div>
         <h2>Desempeño del periodo</h2>
       </div>
-      <p class="help">El embudo completo: cuántos leads entraron, a cuántos se les dio contacto efectivo, cuántos agendaron Zoom/llamada, cuántos llegaron a cotización y a negociación, y cómo se perdieron los que se perdieron. "Contacto efectivo" no sale de una etapa de Kommo — cuenta el primer WhatsApp saliente o nota manual, lo que pase primero (meta de referencia del cliente: ~70%). "Zoom agendado" sale en "—" en Leads ISTONE, que no agenda Zoom como paso de venta.</p>
+      <p class="help">El recorrido completo de cada embudo: cuántos leads entraron, a cuántos se les dio seguimiento real, cuántos agendaron Zoom, cuántos llegaron a cotización y a negociación, y cuántos se ganaron o perdieron. "Contacto efectivo" cuenta el primer mensaje de WhatsApp o nota de seguimiento, lo que ocurra primero (referencia: 70%). Cuando una columna aparece con "—", ese paso no aplica para ese embudo.</p>
       <div id="resultsStats"></div>
       <div id="resultsTable"></div>
     </div>
@@ -346,7 +346,7 @@
       <div id="crosstabTable"></div>
       <div class="help" id="crosstabExcluidos" style="margin-top:10px;"></div>
       <h3 style="font-family:var(--display); font-size:13px; color:var(--ink-soft); font-weight:600; margin:22px 0 4px; letter-spacing:-.005em;">Desglose de leads calificados</h3>
-      <p class="help" style="margin-bottom:12px;">Cada lead calificado ahora mismo, con en cuál de las dos etapas está parado, contacto, compañía, responsable y etiquetas. Ordenado de mayor a menor monto.</p>
+      <p class="help" style="margin-bottom:12px;">Cada lead calificado, con la etapa en la que está, su contacto, compañía, responsable y etiquetas. Ordenado de mayor a menor monto.</p>
       <div id="calificadosDetalleTable"></div>
     </div>
     <div class="panel">
@@ -368,7 +368,7 @@
       <div class="panel-icon" id="iconLlamadas"></div>
       <h2>Volumen de llamadas por asesor</h2>
     </div>
-    <p class="help">Llamadas entrantes y salientes registradas en Kommo en el rango de fechas, agrupadas por quién realizó/registró la llamada. Esta cuenta todavía no tiene un proveedor de telefonía conectado (Twilio u otro), así que este panel queda listo para cuando se conecte uno — no lo quitamos porque el mecanismo ya funciona, solo falta el dato de origen.</p>
+    <p class="help">Llamadas entrantes y salientes por asesor, con su duración. Requiere tener conectado un proveedor de telefonía (Twilio u otro); mientras no exista esa conexión, el panel aparece vacío.</p>
     <div id="callsStats"></div>
     <div id="callsTableCreador"></div>
   </div>
@@ -378,8 +378,7 @@
       <div class="panel-icon" id="iconTiempos"></div>
       <h2>Tiempos de respuesta a leads entrantes</h2>
     </div>
-    <p class="help">Por cada embudo, el promedio de tiempo entre que el lead entró y recibió la primera actividad real del asesor (mensaje de WhatsApp, llamada saliente o nota manual — lo que haya pasado primero), contando solo horas dentro de horario laboral (lunes a viernes, 9:00-18:00). No cuenta correo (Istone no tiene Gmail conectado) ni el simple cambio de etapa del lead. Estos mismos números (leads con respuesta / entrantes) son el KPI "Contacto efectivo" del Tablero de Desempeño.</p>
-    <p class="help">¿Quieren medir solo leads de campañas digitales, sin que los de ferias/expos les bajen el promedio? Todavía no existe un embudo "Expos" separado en Kommo — hoy esos leads viven dentro de "Leads de OPA" (etapa "Ferias prospectadas/prospectar"). En lo que se crea ese embudo (acción del cliente en Kommo, o pídemelo y lo ayudo a armar), pueden desmarcar los embudos que no quieran en el filtro "Embudos" de arriba antes de generar el reporte — ya funciona hoy, sin tocar nada más.</p>
+    <p class="help">Cuánto tarda cada embudo en dar el primer seguimiento a un lead nuevo. Solo cuenta horas de horario laboral: lunes a viernes, 9:00 a 18:00.</p>
     <div id="respTimesStats"></div>
     <div id="respTimesTable"></div>
   </div>
@@ -594,7 +593,7 @@ els.btnGenerar.addEventListener('click', async () => {
   const useSnapshot = calificadosMode === 'actual';
 
   els.btnGenerar.disabled = true;
-  setStatus('Generando reporte de desempeño, cross-tab de calificados, llamadas y tiempos de respuesta…', 'pending');
+  setStatus('Generando reporte… esto puede tardar unos segundos.', 'pending');
   els.resultsRow.style.display = 'none';
 
   try {
@@ -951,7 +950,7 @@ function fmtDuracion(segundos) {
 function tablaAgentes(agentes, integracionDetectada) {
   if (!agentes.length) {
     if (integracionDetectada === false) {
-      return '<div class="empty">No se encontró ningún proveedor de telefonía conectado en esta cuenta — cero llamadas registradas en todo el historial de Kommo. Este panel queda listo y se llenará solo en cuanto se conecte uno (Twilio u otro).</div>';
+      return '<div class="empty">Todavía no hay un proveedor de telefonía conectado, así que no hay llamadas registradas. Este panel se llenará automáticamente en cuanto se conecte uno.</div>';
     }
     return '<div class="empty">Sin llamadas en este periodo.</div>';
   }

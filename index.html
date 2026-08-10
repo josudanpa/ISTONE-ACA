@@ -335,7 +335,6 @@
       <p class="help">El embudo completo: cuántos leads entraron, a cuántos se les dio contacto efectivo, cuántos agendaron Zoom/llamada, cuántos llegaron a cotización y a negociación, y cómo se perdieron los que se perdieron. "Contacto efectivo" no sale de una etapa de Kommo — cuenta el primer WhatsApp saliente o nota manual, lo que pase primero (meta de referencia del cliente: ~70%). "Zoom agendado" sale en "—" en Leads ISTONE, que no agenda Zoom como paso de venta.</p>
       <div id="resultsStats"></div>
       <div id="resultsTable"></div>
-      <details><summary>JSON crudo</summary><pre id="rawJson"></pre></details>
     </div>
     <div class="panel">
       <div class="panel-head">
@@ -349,7 +348,6 @@
       <h3 style="font-family:var(--display); font-size:13px; color:var(--ink-soft); font-weight:600; margin:22px 0 4px; letter-spacing:-.005em;">Desglose de leads calificados</h3>
       <p class="help" style="margin-bottom:12px;">Cada lead calificado ahora mismo, con en cuál de las dos etapas está parado, contacto, compañía, responsable y etiquetas. Ordenado de mayor a menor monto.</p>
       <div id="calificadosDetalleTable"></div>
-      <details><summary>JSON crudo</summary><pre id="rawJsonCrosstab"></pre></details>
     </div>
     <div class="panel">
       <div class="panel-head">
@@ -373,8 +371,6 @@
     <p class="help">Llamadas entrantes y salientes registradas en Kommo en el rango de fechas, agrupadas por quién realizó/registró la llamada. Esta cuenta todavía no tiene un proveedor de telefonía conectado (Twilio u otro), así que este panel queda listo para cuando se conecte uno — no lo quitamos porque el mecanismo ya funciona, solo falta el dato de origen.</p>
     <div id="callsStats"></div>
     <div id="callsTableCreador"></div>
-    <div class="help" id="callsNota" style="margin-top:10px;"></div>
-    <details><summary>JSON crudo</summary><pre id="rawJsonCalls"></pre></details>
   </div>
 
   <div class="panel" id="respTimesPanel" style="display:none;">
@@ -386,8 +382,6 @@
     <p class="help">¿Quieren medir solo leads de campañas digitales, sin que los de ferias/expos les bajen el promedio? Todavía no existe un embudo "Expos" separado en Kommo — hoy esos leads viven dentro de "Leads de OPA" (etapa "Ferias prospectadas/prospectar"). En lo que se crea ese embudo (acción del cliente en Kommo, o pídemelo y lo ayudo a armar), pueden desmarcar los embudos que no quieran en el filtro "Embudos" de arriba antes de generar el reporte — ya funciona hoy, sin tocar nada más.</p>
     <div id="respTimesStats"></div>
     <div id="respTimesTable"></div>
-    <div class="help" id="respTimesNota" style="margin-top:10px;"></div>
-    <details><summary>JSON crudo</summary><pre id="rawJsonRespTimes"></pre></details>
   </div>
 
 </div>
@@ -463,7 +457,6 @@ const els = {
   resultsRow: document.getElementById('resultsRow'),
   resultsStats: document.getElementById('resultsStats'),
   resultsTable: document.getElementById('resultsTable'),
-  rawJson: document.getElementById('rawJson'),
   leadsPeriodoStats: document.getElementById('leadsPeriodoStats'),
   leadsPorAsesorTable: document.getElementById('leadsPorAsesorTable'),
   leadsPorEmbudoTable: document.getElementById('leadsPorEmbudoTable'),
@@ -471,7 +464,6 @@ const els = {
   crosstabTable: document.getElementById('crosstabTable'),
   crosstabExcluidos: document.getElementById('crosstabExcluidos'),
   calificadosDetalleTable: document.getElementById('calificadosDetalleTable'),
-  rawJsonCrosstab: document.getElementById('rawJsonCrosstab'),
   totalMesStat: document.getElementById('totalMesStat'),
   ganadosStats: document.getElementById('ganadosStats'),
   ganadosTable: document.getElementById('ganadosTable'),
@@ -479,13 +471,9 @@ const els = {
   callsPanel: document.getElementById('callsPanel'),
   callsStats: document.getElementById('callsStats'),
   callsTableCreador: document.getElementById('callsTableCreador'),
-  callsNota: document.getElementById('callsNota'),
-  rawJsonCalls: document.getElementById('rawJsonCalls'),
   respTimesPanel: document.getElementById('respTimesPanel'),
   respTimesStats: document.getElementById('respTimesStats'),
   respTimesTable: document.getElementById('respTimesTable'),
-  respTimesNota: document.getElementById('respTimesNota'),
-  rawJsonRespTimes: document.getElementById('rawJsonRespTimes'),
 };
 
 let filterBy = 'created_at';
@@ -647,16 +635,12 @@ els.btnGenerar.addEventListener('click', async () => {
     renderLeadsPorPeriodo(perfPayload);
     renderResultados(perfPayload, respTimesPayload);
     renderGanados(perfPayload);
-    els.rawJson.textContent = JSON.stringify(perfData, null, 2);
 
     renderCrosstab(crossPayload);
-    els.rawJsonCrosstab.textContent = JSON.stringify(crossData, null, 2);
 
     renderLlamadas(callsPayload);
-    els.rawJsonCalls.textContent = JSON.stringify(callsData, null, 2);
 
     renderTiemposRespuesta(respTimesPayload);
-    els.rawJsonRespTimes.textContent = JSON.stringify(respTimesData, null, 2);
 
     els.resultsRow.style.display = 'block';
     els.callsPanel.style.display = 'block';
@@ -1016,7 +1000,6 @@ function renderLlamadas(payload) {
     '</div>';
 
   els.callsTableCreador.innerHTML = tablaAgentes(agentes, payload.integracion_telefonia_detectada);
-  els.callsNota.textContent = payload.nota_metodologica || '';
 }
 
 /* ============================== RENDER: Tiempos de respuesta ============================== */
@@ -1057,7 +1040,6 @@ function renderTiemposRespuesta(payload) {
       <tbody>${rows}</tbody>
     </table>
     </div>`;
-  els.respTimesNota.textContent = payload.nota_metodologica || '';
 }
 </script>
 </body>

@@ -202,16 +202,6 @@
   }
   .person-cell { display: flex; align-items: center; }
 
-  details { margin-top: 14px; }
-  summary {
-    cursor: pointer; font-size: 12px; color: var(--ink-faint); display: inline-flex;
-    align-items: center; gap: 6px; padding: 4px 0;
-  }
-  summary:hover { color: var(--ink-soft); }
-  pre {
-    background: #0a0b10; padding: 14px; border-radius: var(--radius-sm); font-family: var(--mono);
-    font-size: 11px; overflow-x: auto; max-height: 320px; color: var(--ink-soft); border: 1px solid var(--border-soft);
-  }
   .empty { color: var(--ink-faint); font-size: 13px; padding: 28px 0; text-align: center; }
   .resultsRow { display: block; }
   .resultsRow > .panel { width: 100%; }
@@ -341,7 +331,7 @@
         <div class="panel-icon" id="iconCalificados"></div>
         <h2>Calificados por periodo</h2>
       </div>
-      <p class="help">Calificado = lead parado ahora mismo en la etapa de cotización o en la de negociación (todavía no se gana ni se pierde). Por embudo, cuántos hay y a cuánto suman en pesos.</p>
+      <p class="help">Calificado = lead que ya avanzó de la etapa de Zoom en adelante (Zoom agendado, cotización, negociación o calificado a largo plazo) y todavía no se gana ni se pierde. Por embudo, cuántos hay y a cuánto suman en pesos.</p>
       <div id="crosstabStats"></div>
       <div id="crosstabTable"></div>
       <div class="help" id="crosstabExcluidos" style="margin-top:10px;"></div>
@@ -381,6 +371,15 @@
     <p class="help">Cuánto tarda cada embudo en dar el primer seguimiento a un lead nuevo. Solo cuenta horas de horario laboral: lunes a viernes, 9:00 a 18:00.</p>
     <div id="respTimesStats"></div>
     <div id="respTimesTable"></div>
+  </div>
+
+  <div class="panel" id="tagsVideoPanel" style="display:none;">
+    <div class="panel-head">
+      <div class="panel-icon" id="iconTagsVideo"></div>
+      <h2>Desglose de leads por etiqueta (Reels / Video)</h2>
+    </div>
+    <p class="help">Cuántos leads trae cada etiqueta de contenido (Reels, videos, carrusel), y el detalle de cada uno. Este panel no depende del filtro de etiquetas de arriba — siempre muestra estas etiquetas específicas.</p>
+    <div id="tagsVideoContent"></div>
   </div>
 
 </div>
@@ -437,6 +436,7 @@ paintIcon('iconCalificados', 'target', 'var(--c-positive)');
 paintIcon('iconGanados', 'dollar', 'var(--ink-soft)');
 paintIcon('iconLlamadas', 'phone', 'var(--ink-soft)');
 paintIcon('iconTiempos', 'zap', 'var(--ink-soft)');
+paintIcon('iconTagsVideo', 'trendingUp', 'var(--ink-soft)');
 
 /* ============================== DATOS ============================== */
 // OJO: mismo host de n8n que Digital Crew, solo cambia el path del webhook.
@@ -473,6 +473,8 @@ const els = {
   respTimesPanel: document.getElementById('respTimesPanel'),
   respTimesStats: document.getElementById('respTimesStats'),
   respTimesTable: document.getElementById('respTimesTable'),
+  tagsVideoPanel: document.getElementById('tagsVideoPanel'),
+  tagsVideoContent: document.getElementById('tagsVideoContent'),
 };
 
 let filterBy = 'created_at';
@@ -558,11 +560,10 @@ function pct(n, total) { return total ? Math.round((n / total) * 100) + '%' : '0
   }
 })();
 
-// Punto 1 de la iteración del cliente: un total de "leads este mes" que no
-// depende de los filtros del formulario de abajo — se calcula una sola vez al
-// cargar la página, con el mes calendario actual completo y sin ningún filtro
-// de embudo/asesor/etiqueta, y se queda fijo aunque luego generes un reporte
-// con otro rango de fechas.
+// Un total de "leads este mes" que no depende de los filtros del formulario
+// de abajo — se calcula una sola vez al cargar la página, con el mes
+// calendario actual completo y sin ningún filtro de embudo/asesor/etiqueta, y
+// se queda fijo aunque luego generes un reporte con otro rango de fechas.
 (async function cargarTotalMesActual() {
   try {
     const today = new Date();
@@ -616,20 +617,25 @@ els.btnGenerar.addEventListener('click', async () => {
     const respTimesBody = {
       type: 'leads', view: 'response_times',
       date_from: els.dateFrom.value, date_to: els.dateTo.value,
-      pipeline_ids: pipelineIds,
+      pipeline_ids: pipelineIds, tag_ids: tagIds,
+    };
+    const tagsVideoBody = {
+      type: 'leads', view: 'tags_video',
+      date_from: els.dateFrom.value, date_to: els.dateTo.value,
     };
 
-    const [perfData, crossData, callsData, respTimesData] = await Promise.all([
-      callWebhook(perfBody), callWebhook(crossBody), callWebhook(callsBody), callWebhook(respTimesBody)
+    const [perfData, crossData, callsData, respTimesData, tagsVideoData] = await Promise.all([
+      callWebhook(perfBody), callWebhook(crossBody), callWebhook(callsBody), callWebhook(respTimesBody), callWebhook(tagsVideoBody)
     ]);
 
-    // Se extraen los 4 payloads antes de pintar nada porque el panel de
+    // Se extraen los payloads antes de pintar nada porque el panel de
     // Desempeño (Tablero 2) necesita el de tiempos de respuesta para sacar
     // "Contacto efectivo" (se deriva de actividad ahí, no de una etapa).
     const perfPayload = extractPayload(perfData, 'por_embudo');
     const crossPayload = extractPayload(crossData, 'totales');
     const callsPayload = extractPayload(callsData, 'por_creador');
     const respTimesPayload = extractPayload(respTimesData, 'por_embudo');
+    const tagsVideoPayload = extractPayload(tagsVideoData, 'etiquetas');
 
     renderLeadsPorPeriodo(perfPayload);
     renderResultados(perfPayload, respTimesPayload);
@@ -641,9 +647,12 @@ els.btnGenerar.addEventListener('click', async () => {
 
     renderTiemposRespuesta(respTimesPayload);
 
+    renderDesgloseEtiquetas(tagsVideoPayload);
+
     els.resultsRow.style.display = 'block';
     els.callsPanel.style.display = 'block';
     els.respTimesPanel.style.display = 'block';
+    els.tagsVideoPanel.style.display = 'block';
     setStatus(`Listo · ${perfPayload.total_leads_extraidos} leads · ${crossPayload.totales.leads_calificados} calificados · ${callsPayload.total_llamadas} llamadas`, 'ok');
   } catch (err) {
     setStatus('No se pudo generar el reporte: ' + err.message, 'err');
@@ -746,13 +755,13 @@ function renderLeadsPorPeriodo(payload) {
 }
 
 /* ============================== RENDER: Desempeño ============================== */
-// Funnel nuevo (iteración cliente ISTONE, 31-jul-2026): Entrante -> Contacto
-// efectivo -> Zoom agendado -> Cotización -> Negociación. "Contacto efectivo"
-// no viene de este payload -- se deriva de actividad en Tiempos de Respuesta
-// (leads_con_respuesta), por eso esta función recibe los dos payloads y los
-// une por clave de embudo. numOrDash/pctChain pintan "—" en vez de "0 (0%)"
-// cuando un paso no existe para ese embudo (hoy solo pasa con "Zoom" en Leads
-// ISTONE) — un 0 real se leería como "nadie llegó", que sería engañoso.
+// Funnel: Entrante -> Contacto efectivo -> Zoom agendado -> Cotización -> Negociación.
+// "Contacto efectivo" no viene de este payload -- se deriva de actividad en
+// Tiempos de Respuesta (leads_con_respuesta), por eso esta función recibe los
+// dos payloads y los une por clave de embudo. numOrDash/pctChain pintan "—" en
+// vez de "0 (0%)" cuando un paso no existe para ese embudo (hoy solo pasa con
+// "Zoom" en Leads ISTONE) — un 0 real se leería como "nadie llegó", que sería
+// engañoso.
 function numOrDash(v) { return v == null ? '—' : v; }
 function pctChain(numerator, denominator) {
   if (numerator == null) return '—';
@@ -853,13 +862,20 @@ function renderCrosstab(payload) {
   els.crosstabExcluidos.textContent = excluidos.length ? `No incluidos (falta etapa de cotización o de negociación): ${excluidos.join(', ')}` : '';
 }
 
+function etapaLabel(etapa) {
+  if (etapa === 'zoom') return 'Zoom agendado';
+  if (etapa === 'negociacion') return 'Negociación';
+  if (etapa === 'largo_plazo') return 'Calificado a largo plazo';
+  return 'Cotización';
+}
+
 function renderCalificadosDetalle(detalle) {
   if (!detalle.length) { els.calificadosDetalleTable.innerHTML = '<div class="empty">Sin leads calificados con estos filtros.</div>'; return; }
   const rows = detalle.map(g => `
     <tr>
       <td>${g.nombre_lead}</td>
       <td>${g.embudo}</td>
-      <td>${g.etapa_actual === 'negociacion' ? 'Negociación' : 'Cotización'}</td>
+      <td>${etapaLabel(g.etapa_actual)}</td>
       <td>${g.nombre_contacto || '—'}</td>
       <td class="num"><span class="numval">$${(g.monto || 0).toLocaleString('es-MX')}</span></td>
       <td>${g.compania || '—'}</td>
@@ -1039,6 +1055,47 @@ function renderTiemposRespuesta(payload) {
       <tbody>${rows}</tbody>
     </table>
     </div>`;
+}
+
+/* ============================== RENDER: Desglose por etiqueta ============================== */
+function renderDesgloseEtiquetas(payload) {
+  const etiquetas = payload.etiquetas || [];
+  if (!etiquetas.length) { els.tagsVideoContent.innerHTML = '<div class="empty">Sin etiquetas configuradas.</div>'; return; }
+
+  const totalLeads = etiquetas.reduce((s, t) => s + t.total_leads, 0);
+  const statsHtml = '<div class="stats-row">' +
+    etiquetas.map(t => statCard('target', 'var(--c-positive)', t.tag_name, t.total_leads, '$' + t.monto_total.toLocaleString('es-MX'))).join('') +
+    '</div>';
+
+  const bloques = etiquetas.map(t => {
+    if (!t.leads.length) {
+      return `<div style="margin-bottom:18px;">
+        <h3 style="font-family:var(--display); font-size:13px; color:var(--ink-soft); font-weight:600; margin:0 0 8px;">${t.tag_name}</h3>
+        <div class="empty">Sin leads con esta etiqueta.</div>
+      </div>`;
+    }
+    const rows = t.leads.map(l => `
+      <tr>
+        <td>${l.nombre_lead}</td>
+        <td>${l.embudo}</td>
+        <td>${l.etapa}</td>
+        <td>${l.nombre_contacto || '—'}</td>
+        <td class="num"><span class="numval">$${(l.monto || 0).toLocaleString('es-MX')}</span></td>
+        <td>${l.compania || '—'}</td>
+        <td><span class="person-cell">${avatarHtml(nombreAgente(l.responsible_user_id))}${nombreAgente(l.responsible_user_id)}</span></td>
+      </tr>`).join('');
+    return `<div style="margin-bottom:18px;">
+      <h3 style="font-family:var(--display); font-size:13px; color:var(--ink-soft); font-weight:600; margin:0 0 8px;">${t.tag_name} <span style="color:var(--ink-faint); font-weight:500;">(${t.total_leads})</span></h3>
+      <div class="table-scroll">
+      <table>
+        <thead><tr><th>Nombre lead</th><th>Embudo</th><th>Etapa</th><th>Contacto</th><th class="num">Monto</th><th>Compañía</th><th>Responsable</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      </div>
+    </div>`;
+  }).join('');
+
+  els.tagsVideoContent.innerHTML = statsHtml + bloques;
 }
 </script>
 </body>
